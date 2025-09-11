@@ -214,3 +214,6 @@ class RateLimit
     }
 }
 ```
+### Risultato:
+
+![DoS Result](images/result.png)
