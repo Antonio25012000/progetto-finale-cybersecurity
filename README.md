@@ -33,6 +33,42 @@ Utilizza `curl` per inviare migliaia di richieste GET in parallelo verso l’API
 
 ![DoS SH Script](images/dos_eseguito2.png)
 
+## ⚠️ **Attenzione**
+- Se il middleware non è thread-safe, potrebbe non gestire correttamente 5000 richieste simultanee.
+- Se si usa `curl` in parallelo (`&`), potresti saturare il server prima che il rate limit riesca a bloccare.
+
+Stiamo lanciando 5000 processi in background, quasi istantaneamente, che inviano richieste HTTP simultanee.
+
+Molti middleware di rate limiting (come Laravel throttle) non sono progettati per gestire attacchi DoS reali, soprattutto:
+
+- Se non c'è una cache persistente (come Redis)
+
+- Se le richieste vengono gestite in parallelo anziché in sequenza
+
+- Se il middleware è applicato a livello di route, e non a livello di proxy/reverse proxy (come Nginx o un WAF)
+
+```sh
+#!/bin/bash
+
+URL="http://cyber.blog:8000/articles/search?query="
+WORD="hacked"
+COUNT=5000
+BATCH=20
+
+for ((i=1; i<=COUNT; i++)); do
+    curl -s "${URL}${WORD}" > /dev/null &
+    
+    # Ogni BATCH richieste, attendi che finiscano
+    if (( i % BATCH == 0 )); then
+        wait
+    fi
+done
+
+wait
+echo "Simulazione DoS completata: $COUNT richieste inviate."
+```
+*Una versione dello script che invia richieste più lentamente o in piccoli gruppi.*
+
 ## Mitigazione
 
 - Prevedere una protezione globale e/o protezioni specifiche per funzionalità pubbliche facilmente accessibili esternamente.
@@ -128,48 +164,49 @@ Altrimenti la richiesta continua normalmente.
 ```php
 class RateLimit
 {
-    // Numero massimo di richieste consentite nel periodo
-    protected $maxAttempts = 100;
-
-    // Durata della finestra in secondi (esempio: 60 secondi)
-    protected $decaySeconds = 60;
-
-    // Durata del blocco IP in secondi (esempio: 300 secondi = 5 minuti)
-    protected $blockDuration = 300;
+    protected $maxAttempts = 10;        // Numero massimo di richieste consentite nel periodo
+    protected $decaySeconds = 60;       // Durata della finestra in secondi (60 secondi)
+    protected $blockDuration = 300;     // Durata del blocco IP in secondi (300 secondi = 5 minuti)
 
     public function handle(Request $request, Closure $next)
     {
-        // Genera una chiave univoca per il client (qui uso IP)
+        // Genera una chiave univoca per il client (qui basata sull'IP)
         $key = $this->resolveRequestSignature($request);
 
+        // Chiavi per il contatore delle richieste e il blocco IP
         $blockedKey = "blocked_ip:{$key}";
         $attemptsKey = "ip_attempts:{$key}";
 
-        // Se l'IP è bloccato, blocca subito la richiesta
+        // Se l'IP è bloccato, abortiamo subito con 429
         if (Cache::has($blockedKey)) {
-            abort(429, 'Accesso negato: troppe richieste dal tuo IP, riprova più tardi.');
+            Log::info("IP bloccato: " . $request->ip());
+            abort(429);
         }
 
-        // Incrementa il contatore delle richieste
-        $attempts = Cache::increment($attemptsKey);
+        // Recupera il numero attuale di tentativi
+        $attempts = Cache::get($attemptsKey, 0);
 
-        if ($attempts == 1) {
-            // Se è la prima richiesta, imposta il timeout per il contatore
-            Cache::put($attemptsKey, 1, $this->decaySeconds);
+        // Se è il primo tentativo, metti il contatore con scadenza
+        if ($attempts == 0) {
+            Cache::put($attemptsKey, 1, $this->decaySeconds);  // Imposta il contatore con scadenza di $this->decaySeconds
+        } else {
+            // Incrementa i tentativi e prolungane la scadenza
+            Cache::increment($attemptsKey);  
+            Cache::put($attemptsKey, $attempts + 1, $this->decaySeconds); // Rinnova la scadenza
         }
 
-        // Se supera la soglia, blocca l'IP temporaneamente
-        if ($attempts > $this->maxAttempts) {
-            Cache::put($blockedKey, true, $this->blockDuration);
-            abort(429, 'Accesso negato: troppe richieste dal tuo IP, riprova più tardi.');
+        // Se il numero di tentativi supera il limite, blocca l'IP per il periodo specificato
+        if ($attempts + 1 > $this->maxAttempts) {
+            Cache::put($blockedKey, true, $this->blockDuration); // Blocca l'IP
+            Log::warning("Blocco IP attivato per l'IP: " . $request->ip());
+            abort(429);
         }
 
-        // Altrimenti prosegui con la richiesta
         return $next($request);
     }
 
     /**
-     * Genera una chiave univoca per la richiesta, qui basata sull'IP client.
+     * Genera una chiave univoca per la richiesta (basata sull'IP).
      */
     protected function resolveRequestSignature(Request $request): string
     {

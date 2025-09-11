@@ -9,53 +9,52 @@ use Illuminate\Support\Facades\Cache;
 
 class RateLimit
 {
-    // Numero massimo di richieste consentite nel periodo
-    protected $maxAttempts = 100;
-
-    // Durata della finestra in secondi (esempio: 60 secondi)
-    protected $decaySeconds = 60;
-
-    // Durata del blocco IP in secondi (esempio: 300 secondi = 5 minuti)
-    protected $blockDuration = 300;
+    protected $maxAttempts = 10;        // Numero massimo di richieste consentite nel periodo
+    protected $decaySeconds = 60;       // Durata della finestra in secondi (60 secondi)
+    protected $blockDuration = 300;     // Durata del blocco IP in secondi (300 secondi = 5 minuti)
 
     public function handle(Request $request, Closure $next)
     {
-        // Genera una chiave univoca per il client (qui uso IP)
+        // Genera una chiave univoca per il client (qui basata sull'IP)
         $key = $this->resolveRequestSignature($request);
 
+        // Chiavi per il contatore delle richieste e il blocco IP
         $blockedKey = "blocked_ip:{$key}";
         $attemptsKey = "ip_attempts:{$key}";
 
-        // Se l'IP è bloccato, blocca subito la richiesta
+        // Se l'IP è bloccato, abortiamo subito con 429
         if (Cache::has($blockedKey)) {
-            Log::info("RateLimit middleware attivato per IP: " . $request->ip());
-            abort(429, 'Accesso negato: troppe richieste dal tuo IP, riprova più tardi.');
+            Log::info("IP bloccato: " . $request->ip());
+            abort(429);
         }
 
-        // Incrementa il contatore delle richieste
-        $attempts = Cache::increment($attemptsKey);
+        // Recupera il numero attuale di tentativi
+        $attempts = Cache::get($attemptsKey, 0);
 
-        if ($attempts == 1) {
-            // Se è la prima richiesta, imposta il timeout per il contatore
-            Cache::put($attemptsKey, 1, $this->decaySeconds);
+        // Se è il primo tentativo, metti il contatore con scadenza
+        if ($attempts == 0) {
+            Cache::put($attemptsKey, 1, $this->decaySeconds);  // Imposta il contatore con scadenza di $this->decaySeconds
+        } else {
+            // Incrementa i tentativi e prolungane la scadenza
+            Cache::increment($attemptsKey);  
+            Cache::put($attemptsKey, $attempts + 1, $this->decaySeconds); // Rinnova la scadenza
         }
 
-        // Se supera la soglia, blocca l'IP temporaneamente
-        if ($attempts > $this->maxAttempts) {
-            Cache::put($blockedKey, true, $this->blockDuration);
-            abort(429, 'Accesso negato: troppe richieste dal tuo IP, riprova più tardi.');
+        // Se il numero di tentativi supera il limite, blocca l'IP per il periodo specificato
+        if ($attempts + 1 > $this->maxAttempts) {
+            Cache::put($blockedKey, true, $this->blockDuration); // Blocca l'IP
+            Log::warning("Blocco IP attivato per l'IP: " . $request->ip());
+            abort(429);
         }
 
-        // Altrimenti prosegui con la richiesta
         return $next($request);
     }
 
     /**
-     * Genera una chiave univoca per la richiesta, qui basata sull'IP client.
+     * Genera una chiave univoca per la richiesta (basata sull'IP).
      */
     protected function resolveRequestSignature(Request $request): string
     {
         return sha1($request->ip());
     }
 }
-
