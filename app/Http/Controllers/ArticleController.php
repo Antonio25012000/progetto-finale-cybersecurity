@@ -22,26 +22,18 @@ class ArticleController extends Controller implements HasMiddleware
             new Middleware('auth', except: ['index', 'show', 'byCategory', 'byUser', 'articleSearch']),
         ];
     }
-    /**
-     * Display a listing of the resource.
-     */
+
     public function index()
     {
         $articles = Article::where('is_accepted', true)->orderBy('created_at', 'desc')->get();
         return view('articles.index', compact('articles'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return view('articles.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $request->validate([
@@ -64,32 +56,30 @@ class ArticleController extends Controller implements HasMiddleware
         ]);
         
         $tags = explode(',', $request->tags);
-
         foreach($tags as $i => $tag){
             $tags[$i] = trim($tag);
         }
-
         foreach($tags as $tag){
-            $newTag = Tag::updateOrCreate([
-                'name' => strtolower($tag)
-            ]);
+            $newTag = Tag::updateOrCreate(['name' => strtolower($tag)]);
             $article->tags()->attach($newTag);
         }
+
+        // 🔥 Log creazione articolo
+        Log::info('Articolo creato', [
+            'article_id' => $article->id,
+            'title'      => $article->title,
+            'user_id'    => Auth::id(),
+            'ip'         => request()->ip(),
+        ]);
 
         return redirect(route('homepage'))->with('message', 'Articolo creato con successo');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Article $article)
     {
         return view('articles.show', compact('article'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Article $article)
     {
         if(Auth::user()->id != $article->user_id){
@@ -98,9 +88,6 @@ class ArticleController extends Controller implements HasMiddleware
         return view('articles.edit', compact('article'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Article $article)
     {
         $request->validate([
@@ -128,34 +115,45 @@ class ArticleController extends Controller implements HasMiddleware
         }
         
         $tags = explode(',', $request->tags);
-
         foreach($tags as $i => $tag){
             $tags[$i] = trim($tag);
         }
-
         $newTags = [];
-
         foreach($tags as $tag){
-            $newTag = Tag::updateOrCreate([
-                'name' => strtolower($tag)
-            ]);
+            $newTag = Tag::updateOrCreate(['name' => strtolower($tag)]);
             $newTags[] = $newTag->id;
         }
         $article->tags()->sync($newTags);
 
+        // 🔥 Log modifica articolo
+        Log::info('Articolo aggiornato', [
+            'article_id' => $article->id,
+            'title'      => $article->title,
+            'user_id'    => Auth::id(),
+            'ip'         => request()->ip(),
+        ]);
+
         return redirect(route('writer.dashboard'))->with('message', 'Articolo modificato con successo');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Article $article)
     {
+        $id = $article->id;
+        $title = $article->title;
+
         foreach ($article->tags as $tag) {
             $article->tags()->detach($tag);
         }
         $article->delete();
-        
+
+        // 🔥 Log eliminazione articolo
+        Log::info('Articolo eliminato', [
+            'article_id' => $id,
+            'title'      => $title,
+            'user_id'    => Auth::id(),
+            'ip'         => request()->ip(),
+        ]);
+
         return redirect()->back()->with('message', 'Articolo cancellato con successo');
     }
 
@@ -170,7 +168,6 @@ class ArticleController extends Controller implements HasMiddleware
     }
 
     public function search(Request $request){
-        
         $query = $request->input('query');
         $articles = Article::search($query)->where('is_accepted', true)->orderBy('created_at', 'desc')->get();
         return view('articles.search-index', compact('articles', 'query'));

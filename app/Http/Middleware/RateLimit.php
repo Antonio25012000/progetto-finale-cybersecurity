@@ -15,44 +15,48 @@ class RateLimit
 
     public function handle(Request $request, Closure $next)
     {
-        // Genera una chiave univoca per il client (qui basata sull'IP)
         $key = $this->resolveRequestSignature($request);
 
-        // Chiavi per il contatore delle richieste e il blocco IP
         $blockedKey = "blocked_ip:{$key}";
         $attemptsKey = "ip_attempts:{$key}";
 
-        // Se l'IP è bloccato, abortiamo subito con 429
+        // 🔹 Se l'IP è già bloccato
         if (Cache::has($blockedKey)) {
-            Log::info("IP bloccato: " . $request->ip());
+            Log::warning("Richiesta bloccata da IP già bannato", [
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+                'user_agent' => $request->header('User-Agent'),
+            ]);
             abort(429);
         }
 
-        // Recupera il numero attuale di tentativi
         $attempts = Cache::get($attemptsKey, 0);
 
-        // Se è il primo tentativo, metti il contatore con scadenza
         if ($attempts == 0) {
-            Cache::put($attemptsKey, 1, $this->decaySeconds);  // Imposta il contatore con scadenza di $this->decaySeconds
+            Cache::put($attemptsKey, 1, $this->decaySeconds);
         } else {
-            // Incrementa i tentativi e prolungane la scadenza
-            Cache::increment($attemptsKey);  
-            Cache::put($attemptsKey, $attempts + 1, $this->decaySeconds); // Rinnova la scadenza
+            Cache::increment($attemptsKey);
+            Cache::put($attemptsKey, $attempts + 1, $this->decaySeconds);
         }
 
-        // Se il numero di tentativi supera il limite, blocca l'IP per il periodo specificato
+        // 🔹 Se si supera il limite → logghiamo il possibile DoS
         if ($attempts + 1 > $this->maxAttempts) {
-            Cache::put($blockedKey, true, $this->blockDuration); // Blocca l'IP
-            Log::warning("Blocco IP attivato per l'IP: " . $request->ip());
+            Cache::put($blockedKey, true, $this->blockDuration);
+
+            Log::error("⚠️ Possibile tentativo di DoS rilevato", [
+                'ip' => $request->ip(),
+                'url' => $request->fullUrl(),
+                'attempts' => $attempts + 1,
+                'limit' => $this->maxAttempts,
+                'user_agent' => $request->header('User-Agent'),
+            ]);
+
             abort(429);
         }
 
         return $next($request);
     }
 
-    /**
-     * Genera una chiave univoca per la richiesta (basata sull'IP).
-     */
     protected function resolveRequestSignature(Request $request): string
     {
         return sha1($request->ip());
