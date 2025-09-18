@@ -1,3 +1,5 @@
+# PROGETTO CYBERSECURITY *Antonio Napoletano*
+
 # CHALLENGE 1: Rate limiter mancante
 
 In assenza di un meccanismo che blocchi tentativi consecutivi di accesso a determinate risorse ci si espone al pericolo di attacchi brute force o DoS.
@@ -7,7 +9,7 @@ In assenza di un meccanismo che blocchi tentativi consecutivi di accesso a deter
 Questo script Bash esegue una simulazione di attacco **DoS (Denial of Service)** contro un endpoint di ricerca HTTP, a scopo **didattico e di test**.  
 Utilizza `curl` per inviare migliaia di richieste GET in parallelo verso l’API, consentendo di valutare la **resistenza del backend** a un traffico eccessivo.
 
-![DoS SH Script](images/dos_script.png)
+![DoS SH Script](/images/dos_script.png)
 
 > ⚠️ **Attenzione**: questo script è destinato esclusivamente a test locali, in ambienti controllati.  
 > ⚠️ L’utilizzo su server non autorizzati è **vietato** e può essere **perseguibile legalmente**.

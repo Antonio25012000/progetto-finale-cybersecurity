@@ -8,8 +8,8 @@ escalation of privileges**.
 La procedura prevede di modificare lo script in `index.html` per impostare l'ID dell'utente target, quindi inviare la pagina alla vittima, che deve essere loggata e avere permessi di amministratore. 
 Quando la vittima clicca su un bottone, verrà reindirizzata a una pagina di *distrazione*.
 
-![Sus Page](../images/sus_page1.png)
-![Sus Page](../images/sus_page2.png)
+![Sus Page](images/sus_page1.png)
+![Sus Page](images/sus_page2.png)
 *Pagina di distrazione*
 
 Dopo 5 secondi, un click su un bottone nascosto invia una richiesta per elevare l'utente ai privilegi di amministratore.
