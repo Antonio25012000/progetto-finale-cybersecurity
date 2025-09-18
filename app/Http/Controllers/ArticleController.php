@@ -13,9 +13,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Routing\Controllers\HasMiddleware;
+use HTMLPurifier;
+use HTMLPurifier_Config;
+
 
 class ArticleController extends Controller implements HasMiddleware
 {
+
     public static function middleware()
     {
         return [
@@ -45,10 +49,16 @@ class ArticleController extends Controller implements HasMiddleware
             'tags' => 'required'
         ]);
 
+        $config = HTMLPurifier_Config::createDefault();
+        $config->set('HTML.Allowed', 'p,b,a[href],i,u,ul,li,ol,br'); // whitelist dei tag
+        $purifier = new HTMLPurifier($config);
+
+        $cleanBody = $purifier->purify($request->body);
+
         $article = Article::create([
             'title' => $request->title,
             'subtitle' => $request->subtitle,
-            'body' => $request->body,
+            'body' => $cleanBody,
             'image' => $request->file('image')->store('public/images'),
             'category_id' => $request->category,
             'user_id' => Auth::user()->id,
