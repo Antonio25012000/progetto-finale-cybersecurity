@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\WriterController;
 use App\Http\Controllers\ArticleController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RevisorController;
 
 // Public routes
@@ -18,6 +19,10 @@ Route::get('/articles/category/{category}', [ArticleController::class, 'byCatego
 Route::get('/articles/user/{user}', [ArticleController::class, 'byUser'])->name('articles.byUser');
 
 Route::get('/articles/search', [ArticleController::class, 'search'])->name('articles.search');
+
+Route::get('profile', [ProfileController::class, 'index'])->name('profile.index');
+Route::get('profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+Route::post('profile/update', [ProfileController::class, 'update'])->name('profile.update');
 
 // Writer routes
 Route::middleware('writer')->group(function(){
