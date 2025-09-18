@@ -60,9 +60,9 @@ preveda la modifica di:
 - email
 - password
 
-![Pagina di Profilo](images/pagina_profilo.png)
+![Pagina di Profilo](../images/pagina_profilo.png)
 
-![Pagina di Profilo Editing](images/pagina_profilo_edit.png)
+![Pagina di Profilo Editing](../images/pagina_profilo_edit.png)
 
 In `ProfileController.php` che abbiamo creato noi:
 
@@ -81,9 +81,9 @@ Un utente malevolo può provare a indovinare campi tipici di ruoli utente tipo
 isAdmin, is_admin etc.. alterando il form dal browser (Mass Assignment Attack) in
 questo caso producendo una privilege escalation.
 
-![Mass Assignment Attack](images/maa_test.png)
+![Mass Assignment Attack](../images/maa_test.png)
 
-![Mass Assignment Result](images/maa_result.png)
+![Mass Assignment Result](../images/maa_result.png)
 
 ## Mitigazione
 
@@ -111,6 +111,6 @@ public function update(Request $request) {
 
 ### Risultato:
 
-![Mass Assignment Mitigation Result](images/maa_mitigation_result.png)
+![Mass Assignment Mitigation Result](../images/maa_mitigation_result.png)
 
-![Mass Assignment Mitigation Result](images/maa_mitigation_view_result.png)
+![Mass Assignment Mitigation Result](../images/maa_mitigation_view_result.png)

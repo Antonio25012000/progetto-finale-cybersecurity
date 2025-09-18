@@ -11,7 +11,7 @@ L'utente malintenzionato con un minimo di conoscenza del sistema cambia l'url e 
 Per esempio il server recupera dei dati sugli utenti da un altro server in esecuzione
 sulla porta 8001.
 
-![Manomissione Input](images/hacktest_challenge4.png)
+![Manomissione Input](../images/hacktest_challenge4.png)
 
 Supponiamo inoltre che ci sia una misconfiguration a livello di `CORS` (`config/cors.php`) che quindi permetta richieste da domini esterni, utile quando frontend e backend sono separati ma se non opportunamente configurato risulta essere un grave problema.
 
@@ -201,4 +201,4 @@ Nella vista, usiamo le `keys` invece degli URL:
 
 - Risposte sempre JSON, più sicure e consistenti.
 
-![Manomissione Input](images/hacktest_failed_challenge4.png)
+![Manomissione Input](../images/hacktest_failed_challenge4.png)

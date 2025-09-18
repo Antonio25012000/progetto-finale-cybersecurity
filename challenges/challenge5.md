@@ -5,9 +5,9 @@ tool tipo BurpSuite in modalità proxy in modo da evitare l'auto escape eseguito
 dall'editor stesso e far arrivare alla funzionalità di creazione articolo uno script
 malevolo nel testo.
 
-![Attacco XSS](images/requestPOST_capture.png)
+![Attacco XSS](../images/requestPOST_capture.png)
 
-![Attacco XSS](images/requestPOST_capture2.png)
+![Attacco XSS](../images/requestPOST_capture2.png)
 
 Esempi di payload malevoli:
 ```html
@@ -21,7 +21,7 @@ Una volta che si mostra l’alert abbiamo la conferma che l’hack ha funzionato
 possiamo procedere con un payload più complesso che per esempio rubi i cookies e
 li invii ad un server in ascolto (da creare nel caso).
 
-![Attacco XSS](images/attaccoXSS1_riuscito.png)
+![Attacco XSS](../images/attaccoXSS1_riuscito.png)
 
 Esempio di payload più complesso che rubi i cookies e li invii ad un server in ascolto:
 ```html
@@ -30,9 +30,9 @@ Esempio di payload più complesso che rubi i cookies e li invii ad un server in 
 </script>
 ```
 
-![Server XSS](images/ServerXSS.png)
+![Server XSS](../images/ServerXSS.png)
 
-![Server XSS](images/XSS_logresult.png)
+![Server XSS](../images/XSS_logresult.png)
 
 Ecco come possono essere rubati dei cookies preziosi.
 
@@ -85,7 +85,7 @@ public function store(Request $request)
 
 ### Risultato:
 
-![XSS Risultato DB](images/XSS_DBresult.png)
+![XSS Risultato DB](../images/XSS_DBresult.png)
 
 Avendo inserito solo il tag `<script></script>` all'interno del campo `body` tramite Burp, *HTMLPurifier* lo rimuove automaticamente prima che il contenuto venga salvato nel database. In questo modo, anche la visualizzazione dell’articolo risulta sicura, poiché eventuali elementi pericolosi (come gli script) vengono filtrati prima del salvataggio.
 
